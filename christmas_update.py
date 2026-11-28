@@ -231,18 +231,18 @@ ADVENT_REWARDS = {
     11: {"kibble": 2200, "packs": {"festive": 4}, "message": "❄️ Day 11: construct snowman cat :D"},
     12: {"kibble": 2500, "packs": {"festive": 5}, "message": "🎅 Day 12: santa cat has workshop tours open"},
     13: {"kibble": 2800, "packs": {"festive": 5}, "message": "🦌 Day 13: the reindeers are having a party??!?!?!?!"},
-    14: {"kibble": 3000, "packs": {"festive": 6}, "message": "🎁 Day 14: two weeks of cheer!"},
-    15: {"kibble": 3500, "packs": {"festive": 6}, "message": "⭐ Day 15: halfway to christmas!"},
-    16: {"kibble": 4000, "packs": {"festive": 7}, "message": "🔔 Day 16: the bells are ringing louder, AHHH HELP"},
-    17: {"kibble": 4500, "packs": {"festive": 7}, "message": "🕯️ Day 17: fairy lights????"},
-    18: {"kibble": 5000, "packs": {"festive": 8}, "message": "🎶 Day 18: woohooo more carols, thank you jamming cat!"},
-    19: {"kibble": 5500, "packs": {"festive": 8}, "message": "🍪 Day 19: gingerbread cat is.. cooking himself?"},
-    20: {"kibble": 6000, "packs": {"festive": 9}, "message": "🎄 Day 20: almost christmas!"},
+    14: {"kibble": 3000, "packs": {"festive": 5}, "message": "🎁 Day 14: two weeks of cheer!"},
+    15: {"kibble": 3500, "packs": {"festive": 5}, "message": "⭐ Day 15: halfway to christmas!"},
+    16: {"kibble": 4000, "packs": {"festive": 6}, "message": "🔔 Day 16: the bells are ringing louder, AHHH HELP"},
+    17: {"kibble": 4500, "packs": {"festive": 6}, "message": "🕯️ Day 17: fairy lights????"},
+    18: {"kibble": 5000, "packs": {"festive": 6}, "message": "🎶 Day 18: woohooo more carols, thank you jamming cat!"},
+    19: {"kibble": 5500, "packs": {"festive": 6}, "message": "🍪 Day 19: gingerbread cat is.. cooking himself?"},
+    20: {"kibble": 6000, "packs": {"festive": 8}, "message": "🎄 Day 20: almost christmas!"},
     21: {"kibble": 7000, "packs": {"festive": 10}, "message": "❄️ Day 21: pretty cold ngl.. brr"},
     22: {"kibble": 8000, "packs": {"festive": 10}, "message": "🎅 Day 22: santa cat is getting readyyy"},
-    23: {"kibble": 9000, "packs": {"festive": 12}, "message": "🦌 Day 23: reindeer are practicing!"},
+    23: {"kibble": 9000, "packs": {"festive": 10}, "message": "🦌 Day 23: reindeer are practicing!"},
     24: {"kibble": 10000, "packs": {"festive": 15}, "message": "🎁 Day 24: christmas eve! big rewards!"},
-    25: {"kibble": 25000, "packs": {"festive": 25, "celestial": 5}, "cats": {"Fine": 1}, "message": "🎄 Day 25: merry catsmas!1!!1!!! :3"}
+    25: {"kibble": 25000, "packs": {"festive": 25, "celestial": 5}, "cats": {"TV": 1}, "message": "🎄 Day 25: merry catsmas!1!!1!!! :3"}
 }
 
 async def advent_command(message: discord.Interaction):

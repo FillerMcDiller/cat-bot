@@ -62,18 +62,33 @@ from cat_modifiers import add_modifier, get_cat_display_name, apply_stat_multipl
 from catpg import RawSQL, pool
 from database import Adventure, Channel, Deck, Item, Prism, Profile, Reminder, Server, StockOrder, StockPortfolioHistory, StockPriceHistory, StockReward, User
 from dotenv import load_dotenv
-# Christmas features disabled until next year
-# from christmas_update import (
-#     CHRISTMAS_COSMETICS, CHRISTMAS_ACHIEVEMENTS, TREE_ACHIEVEMENT,
-#     ADVENT_REWARDS, TREE_ORNAMENTS, advent_command, tree_view_command,
-#     tree_ornament_info_command, update_naughty_score, update_nice_score,
-#     check_tree_ornament_unlock, get_tree_boosts,
-#     track_festive_catch, track_gift_given, track_advent_claim,
-#     increment_festive_pack_progress, track_nice_score, track_cosmetic_unlock,
-#     track_winter_battle, track_team_battle_win
-# )
+# Toggle all Christmas features here.
+CHRISTMAS_ENABLED = True
+
+from christmas_update import (
+    CHRISTMAS_COSMETICS, CHRISTMAS_ACHIEVEMENTS, TREE_ACHIEVEMENT,
+    ADVENT_REWARDS, TREE_ORNAMENTS, advent_command, tree_view_command,
+    tree_ornament_info_command, update_naughty_score, update_nice_score,
+     check_tree_ornament_unlock, get_tree_boosts,
+     track_festive_catch, track_gift_given, track_advent_claim,
+     increment_festive_pack_progress, track_nice_score, track_cosmetic_unlock,
+     track_winter_battle, track_team_battle_win
+)
 
 import time
+
+async def track_christmas_battle_win(
+    winner_id: int,
+    guild_id: Optional[int],
+    teams: tuple[list[dict], list[dict]],
+) -> None:
+    if not CHRISTMAS_ENABLED or guild_id is None:
+        return
+
+    await track_team_battle_win(winner_id, guild_id)
+    christmas_cats = set(christmas_cat_weights)
+    if any(cat.get("type") in christmas_cats for team in teams for cat in team):
+        await track_winter_battle(winner_id, guild_id)
 
 load_dotenv()
 
@@ -135,16 +150,11 @@ except Exception:
 COSMETICS_FILE = os.path.join(BASE_PATH, "data", "cosmetics.json")
 COSMETICS_DATA = _load_json_file(COSMETICS_FILE, {})
 
-# Christmas features disabled until next year
-# Merge Christmas cosmetics into main cosmetics data
-# for category in CHRISTMAS_COSMETICS:
-#     if category not in COSMETICS_DATA:
-#         COSMETICS_DATA[category] = {}
-#     COSMETICS_DATA[category].update(CHRISTMAS_COSMETICS[category])
-
-# Merge Christmas achievements into main achievements data
-# aches_data.update(CHRISTMAS_ACHIEVEMENTS)
-# aches_data.update(TREE_ACHIEVEMENT)
+if CHRISTMAS_ENABLED:
+    for category, items in CHRISTMAS_COSMETICS.items():
+        COSMETICS_DATA.setdefault(category, {}).update(items)
+    aches_data.update(CHRISTMAS_ACHIEVEMENTS)
+    aches_data.update(TREE_ACHIEVEMENT)
 
 # Now you can use aches_data and battlepass_data anywhere in your bot
 print("Aches loaded:", len(aches_data))
@@ -589,15 +599,6 @@ ITEM_PRICES = {
     # Food
     "dogtreat": {"I": 120},
     "pancakes": {"I": 5000},
-    # Christmas items (disabled until next year)
-    # "candy_cane": {"I": 150},
-    # "gingerbread": {"I": 180},
-    # "hot_cocoa": {"I": 200},
-    # "present": {"I": 250},
-    # "ornament": {"I": 180},
-    # "festive_toy": {"I": 200, "II": 500},
-    # "snowglobe": {"I": 220},
-    # "christmas_spawn": {"I": 500, "II": 1200, "III": 3000},
 }
 
 # Human-readable item definitions
@@ -648,60 +649,60 @@ SHOP_ITEMS = {
             "I": {"desc": "Delicious pancakes — fully restores bond (one-time)", "bond": 100},
         },
     },
-    # Christmas items
-    "candy_cane": {
-        "title": "🍭 Candy Cane",
-        "tiers": {
-            "I": {"desc": "Sweet treat — +20 bond (one-time)", "bond": 20},
-        },
-    },
-    "gingerbread": {
-        "title": "🎂 Gingerbread Cookie",
-        "tiers": {
-            "I": {"desc": "Festive cookie — +25 bond (one-time)", "bond": 25},
-        },
-    },
-    "hot_cocoa": {
-        "title": "☕ Hot Cocoa",
-        "tiers": {
-            "I": {"desc": "Warm & cozy — +30 bond (one-time)", "bond": 30},
-        },
-    },
-    # Christmas items (disabled until next year)
-    # "present": {
-    #     "title": "🎁 Wrapped Present",
-    #     "tiers": {
-    #         "I": {"desc": "Mystery gift — random 15-50 bond (one-time)", "bond": 30},
-    #     },
-    # },
-    # "ornament": {
-    #     "title": "⛄ Christmas Ornament",
-    #     "tiers": {
-    #         "I": {"desc": "Pretty ornament — +10 bond per use (8 uses)", "uses": 8, "bond": 10},
-    #     },
-    # },
-    # "festive_toy": {
-    #     "title": "🎄 Festive Toy",
-    #     "tiers": {
-    #         "I": {"desc": "Holiday toy — +12 bond per use (6 uses)", "uses": 6, "bond": 12},
-    #         "II": {"desc": "Premium Holiday Toy — +18 bond per use (6 uses)", "uses": 6, "bond": 18},
-    #     },
-    # },
-    # "snowglobe": {
-    #     "title": "❄️ Snow Globe",
-    #     "tiers": {
-    #         "I": {"desc": "Magical snow globe — +15 bond per use (10 uses)", "uses": 10, "bond": 15},
-    #     },
-    # },
-    # "christmas_spawn": {
-    #     "title": "🎄 Christmas Cat Spawner",
-    #     "tiers": {
-    #         "I": {"desc": "Spawns a random Christmas cat (low luck)", "christmas_luck": 1},
-    #         "II": {"desc": "Spawns a random Christmas cat (medium luck)", "christmas_luck": 2},
-    #         "III": {"desc": "Spawns a random Christmas cat (high luck - may have modifiers)", "christmas_luck": 3},
-    #     },
-    # },
 }
+
+if CHRISTMAS_ENABLED:
+    ITEM_PRICES.update({
+        "candy_cane": {"I": 150},
+        "gingerbread": {"I": 180},
+        "hot_cocoa": {"I": 200},
+        "present": {"I": 250},
+        "ornament": {"I": 180},
+        "festive_toy": {"I": 200, "II": 500},
+        "snowglobe": {"I": 220},
+        "christmas_spawn": {"I": 500, "II": 1200, "III": 3000},
+    })
+    SHOP_ITEMS.update({
+        "candy_cane": {
+            "title": "🍭 Candy Cane",
+            "tiers": {"I": {"desc": "Sweet treat — +20 bond (one-time)", "bond": 20}},
+        },
+        "gingerbread": {
+            "title": "🎂 Gingerbread Cookie",
+            "tiers": {"I": {"desc": "Festive cookie — +25 bond (one-time)", "bond": 25}},
+        },
+        "hot_cocoa": {
+            "title": "☕ Hot Cocoa",
+            "tiers": {"I": {"desc": "Warm & cozy — +30 bond (one-time)", "bond": 30}},
+        },
+        "present": {
+            "title": "🎁 Wrapped Present",
+            "tiers": {"I": {"desc": "Mystery gift — random 15-50 bond (one-time)", "bond": 30}},
+        },
+        "ornament": {
+            "title": "⛄ Christmas Ornament",
+            "tiers": {"I": {"desc": "Pretty ornament — +10 bond per use (8 uses)", "uses": 8, "bond": 10}},
+        },
+        "festive_toy": {
+            "title": "🎄 Festive Toy",
+            "tiers": {
+                "I": {"desc": "Holiday toy — +12 bond per use (6 uses)", "uses": 6, "bond": 12},
+                "II": {"desc": "Premium Holiday Toy — +18 bond per use (6 uses)", "uses": 6, "bond": 18},
+            },
+        },
+        "snowglobe": {
+            "title": "❄️ Snow Globe",
+            "tiers": {"I": {"desc": "Magical snow globe — +15 bond per use (10 uses)", "uses": 10, "bond": 15}},
+        },
+        "christmas_spawn": {
+            "title": "🎄 Christmas Cat Spawner",
+            "tiers": {
+                "I": {"desc": "Spawns a random Christmas cat (low luck)", "christmas_luck": 1},
+                "II": {"desc": "Spawns a random Christmas cat (medium luck)", "christmas_luck": 2},
+                "III": {"desc": "Spawns a random Christmas cat (high luck - may have modifiers)", "christmas_luck": 3},
+            },
+        },
+    })
 
 
 def humanize_item_code(item_code: str) -> str:
@@ -1501,12 +1502,8 @@ async def auto_sync_cat_instances(profile: Profile, cat_type: str = None, enchan
                 modifiers_text = f" ({', '.join(modifiers)})" if modifiers else ""
                 print(f"[AUTO-SYNC] Created 1x {ct} instance{modifiers_text} for user {user_id} (guild {guild_id})", flush=True)
                 if cat_type is not None:
-                    # Christmas tracking disabled
-                    # try:
-                    #     await track_festive_catch(user_id, guild_id)
-                    # except Exception:
-                    #     pass
-                    pass
+                    if CHRISTMAS_ENABLED:
+                        await track_festive_catch(user_id, guild_id)
         else:
             # For regular cats, check DB count vs instances
             try:
@@ -1767,27 +1764,11 @@ async def bot_perform_attack(s, attacker_id: int, atk_cat: dict, defender_id: in
                 except Exception:
                     pass
                 
-                # Christmas tracking disabled
-                # Track battle win for champion ornament (for the attacker who won)
-                # try:
-                #     # Get guild_id from the session context
-                #     guild_id = s.channel.guild.id if hasattr(s.channel, 'guild') else None
-                #     if guild_id:
-                #         await track_team_battle_win(attacker_id, guild_id)
-                # except Exception:
-                #     pass
-                
-                # Track winter battles for ice crystal ornament
-                # christmas_cats = ["Santa", "Elf", "Snowman", "ChristmasTree", "Gingerbread", "Cocoa", "Present"]
-                # try:
-                #     guild_id = s.channel.guild.id if hasattr(s.channel, 'guild') else None
-                #     if guild_id:
-                #         for cat in s.challenger_team + s.opponent_team:
-                #             if cat.get('type') in christmas_cats:
-                #                 await track_winter_battle(attacker_id, guild_id)
-                #                 break
-                # except Exception:
-                #     pass
+                await track_christmas_battle_win(
+                    attacker_id,
+                    s.channel.guild.id if getattr(s.channel, "guild", None) else None,
+                    (s.challenger_team, s.opponent_team),
+                )
                 
                 # Handle ranked rating changes if this is a ranked battle
                 if hasattr(s, 'ranked') and s.ranked:
@@ -3778,23 +3759,11 @@ async def start_1v1_battle(interaction: discord.Interaction, challenger: discord
                                         except Exception:
                                             pass
                                         
-                                        # Christmas tracking disabled
-                                        # Track battle win for champion ornament
-                                        # try:
-                                        #     await track_team_battle_win(interaction2.user.id, interaction2.guild.id)
-                                        # except Exception:
-                                        #     pass
-                                        
-                                        # Track winter battles for ice crystal ornament
-                                        # christmas_cats = ["Santa", "Elf", "Snowman", "ChristmasTree", "Gingerbread", "Cocoa", "Present"]
-                                        # try:
-                                        #     # Check if any cats in the battle were winter/Christmas themed
-                                        #     for cat in s2.challenger_team + s2.opponent_team:
-                                        #         if cat.get('type') in christmas_cats:
-                                        #             await track_winter_battle(interaction2.user.id, interaction2.guild.id)
-                                        #             break
-                                        except Exception:
-                                            pass
+                                        await track_christmas_battle_win(
+                                            interaction2.user.id,
+                                            interaction2.guild.id if interaction2.guild else None,
+                                            (s2.challenger_team, s2.opponent_team),
+                                        )
                                         
                                         try:
                                             if s2.channel.id in FIGHT_SESSIONS:
@@ -3999,22 +3968,11 @@ async def start_1v1_battle(interaction: discord.Interaction, challenger: discord
                         except Exception:
                             pass
                         
-                        # Christmas tracking disabled
-                        # Track battle win for champion ornament (for the winner who didn't surrender)
-                        # try:
-                        #     await track_team_battle_win(other.id, it.guild.id)
-                        # except Exception:
-                        #     pass
-                        
-                        # Track winter battles for ice crystal ornament
-                        # christmas_cats = ["Santa", "Elf", "Snowman", "ChristmasTree", "Gingerbread", "Cocoa", "Present"]
-                        # try:
-                        #     for cat in s.challenger_team + s.opponent_team:
-                        #         if cat.get('type') in christmas_cats:
-                        #             await track_winter_battle(other.id, it.guild.id)
-                        #             break
-                        # except Exception:
-                            pass
+                        await track_christmas_battle_win(
+                            other.id,
+                            it.guild.id if it.guild else None,
+                            (s.challenger_team, s.opponent_team),
+                        )
                         
                         # cleanup
                         try:
@@ -4449,22 +4407,11 @@ async def start_1v1_battle(interaction: discord.Interaction, challenger: discord
                                     except Exception:
                                         pass
                                     
-                                    # Christmas tracking disabled
-                                    # Track battle win for champion ornament
-                                    # try:
-                                    #     await track_team_battle_win(interaction2.user.id, interaction2.guild.id)
-                                    # except Exception:
-                                    #     pass
-                                    
-                                    # Track winter battles for ice crystal ornament
-                                    # christmas_cats = ["Santa", "Elf", "Snowman", "ChristmasTree", "Gingerbread", "Cocoa", "Present"]
-                                    # try:
-                                    #     for cat in s2.challenger_team + s2.opponent_team:
-                                    #         if cat.get('type') in christmas_cats:
-                                    #             await track_winter_battle(interaction2.user.id, interaction2.guild.id)
-                                    #             break
-                                    # except Exception:
-                                    #     pass
+                                    await track_christmas_battle_win(
+                                        interaction2.user.id,
+                                        interaction2.guild.id if interaction2.guild else None,
+                                        (s2.challenger_team, s2.opponent_team),
+                                    )
                                     
                                     try:
                                         if s2.channel.id in FIGHT_SESSIONS:
@@ -4577,22 +4524,11 @@ async def start_1v1_battle(interaction: discord.Interaction, challenger: discord
                     except Exception:
                         pass
                     
-                    # Christmas tracking disabled
-                    # Track battle win for champion ornament (for the winner who didn't surrender)
-                    # try:
-                    #     await track_team_battle_win(other.id, it.guild.id)
-                    # except Exception:
-                    #     pass
-                    
-                    # Track winter battles for ice crystal ornament
-                    # christmas_cats = ["Santa", "Elf", "Snowman", "ChristmasTree", "Gingerbread", "Cocoa", "Present"]
-                    # try:
-                    #     for cat in s.challenger_team + s.opponent_team:
-                    #         if cat.get('type') in christmas_cats:
-                    #             await track_winter_battle(other.id, it.guild.id)
-                    #             break
-                    except Exception:
-                        pass
+                    await track_christmas_battle_win(
+                        other.id,
+                        it.guild.id if it.guild else None,
+                        (s.challenger_team, s.opponent_team),
+                    )
                     
                     try:
                         if s.channel.id in FIGHT_SESSIONS:
@@ -6971,6 +6907,7 @@ roulette_round = None
 
 # to prevent double catches
 temp_catches_storage = []
+pending_spawn_messages: dict[int, int] = {}
 
 # to prevent weird behaviour shortly after a rain
 temp_rains_storage = []
@@ -7027,6 +6964,7 @@ loop_count = 0
 
 # loops in dpy can randomly break, i check if is been over X minutes since last loop to restart it
 last_loop_time = 0
+maintenance_task: Optional[asyncio.Task] = None
 # random rain time!
 last_random_rain_time = 0
 # random giveaway time!
@@ -7948,7 +7886,7 @@ def get_random_spawn_modifiers(luck_multiplier=1.0):
     now = datetime.datetime.now()
     is_christmas = now.month == 12 and now.day <= 31
     
-    if is_christmas:
+    if CHRISTMAS_ENABLED and is_christmas:
         # 1/5 chance for snowy modifier during Christmas
         if random.randint(1, 5) == 1:
             modifiers.append("snowy")
@@ -8024,11 +7962,17 @@ async def spawn_cat(ch_id, localcat=None, force_spawn=None, modifiers=None):
     except Exception:
         return
 
+    spawn_channel_id = int(ch_id)
     channel.cat = message_is_sus.id
     channel.yet_to_spawn = 0
     channel.forcespawned = bool(force_spawn)
     channel.cattype = localcat
-    await channel.save()
+    pending_spawn_messages[spawn_channel_id] = message_is_sus.id
+    try:
+        await channel.save()
+    finally:
+        if pending_spawn_messages.get(spawn_channel_id) == message_is_sus.id:
+            pending_spawn_messages.pop(spawn_channel_id, None)
     
     # Store modifiers in memory for when cat is caught
     if modifiers:
@@ -9041,18 +8985,20 @@ async def adventure_list(interaction: discord.Interaction):
 # this is all the code which is ran on every message sent
 # a lot of it is for easter eggs and achievements
 async def on_message(message: discord.Message):
-    global emojis, last_loop_time
+    global emojis, last_loop_time, maintenance_task
     
     # Fast early returns before any processing
     if not bot.user or message.author.id == bot.user.id:
         return
 
     text = message.content.lower()  # Cache lowercase content
+    message_started_at = time.perf_counter()
     
     # Only run maintenance check after fast returns
     if time.time() > last_loop_time + 300:
-        last_loop_time = time.time()
-        await maintaince_loop()
+        if maintenance_task is None or maintenance_task.done():
+            last_loop_time = time.time()
+            maintenance_task = asyncio.create_task(maintaince_loop())
 
     if message.guild is None:
         if text.startswith("disable"):
@@ -9435,14 +9381,20 @@ async def on_message(message: discord.Message):
         pass
 
     # this is run whether someone says "cat" (very complex)
-    if text == "cat":
+    if text.strip() == "cat":
         # Fast initial checks before any DB queries
         if message.channel.id in temp_catches_storage:
             return
 
         # Combine DB queries into one operation where possible
-        user = await Profile.get_or_create(guild_id=message.guild.id, user_id=message.author.id)
-        channel = await Channel.get_or_none(channel_id=message.channel.id)
+        user, channel = await asyncio.gather(
+            Profile.get_or_create(guild_id=message.guild.id, user_id=message.author.id),
+            Channel.get_or_none(channel_id=message.channel.id),
+        )
+
+        pending_spawn_id = pending_spawn_messages.get(message.channel.id)
+        if channel and not channel.cat and pending_spawn_id:
+            channel.cat = pending_spawn_id
 
         # If we have a channel record but no recorded spawn yet, attempt to find
         # a recent spawn message in history to handle races where the user
@@ -9646,8 +9598,14 @@ async def on_message(message: discord.Message):
                     suffix_string += f"\n{blesser_text} blessed your catch and it got doubled!"
 
                 # calculate prism boost
-                total_prisms = await Prism.collect("guild_id = $1", message.guild.id)
-                user_prisms = await Prism.collect("guild_id = $1 AND user_id = $2", message.guild.id, message.author.id)
+                total_prisms, vote_time_user = await asyncio.gather(
+                    Prism.collect("guild_id = $1", message.guild.id),
+                    User.get_or_create(user_id=message.author.id),
+                )
+                user_prisms = [
+                    prism for prism in total_prisms
+                    if prism.user_id == message.author.id
+                ]
                 global_boost = 0.06 * math.log(2 * len(total_prisms) + 1)
                 user_boost = global_boost + 0.03 * math.log(2 * len(user_prisms) + 1)
                 did_boost = False
@@ -9763,7 +9721,6 @@ async def on_message(message: discord.Message):
                         await asyncio.sleep(5)
                         await interaction.followup.send(phrase, ephemeral=True)
 
-                vote_time_user = await User.get_or_create(user_id=message.author.id)
                 if random.randint(0, 10) == 0 and user.cat_Fine >= 20 and not user.dark_market_active:
                     button = Button(label="You see a shadow...", style=ButtonStyle.red)
                     button.callback = dark_market_cutscene
@@ -9874,6 +9831,13 @@ async def on_message(message: discord.Message):
                             catch_message += "\n[Vote for us!](https://top.gg/bot/1387305159264309399/vote)"
                         
                         await send_target.send(catch_message, **kwargs)
+                        catch_response_ms = (time.perf_counter() - message_started_at) * 1000
+                        if catch_response_ms >= 1000:
+                            logging.warning(
+                                "[CATCH_LATENCY] Catch response took %.0fms in channel %s",
+                                catch_response_ms,
+                                message.channel.id,
+                            )
                     except Exception:
                         pass
 
@@ -13232,12 +13196,8 @@ async def play_with_cat_cmd(message: discord.Interaction, name: str = None):
                         # Create the cat instance directly
                         await _create_instances_only(parent_inter.guild.id, parent_inter.user.id, cat_type, 1, modifiers=modifiers)
                         
-                        # Christmas tracking disabled
-                        # Track festive catch for ornament #1
-                        # try:
-                        #     await track_festive_catch(parent_inter.user.id, parent_inter.guild.id, 1)
-                        # except Exception:
-                        #     pass
+                        if CHRISTMAS_ENABLED:
+                            await track_festive_catch(parent_inter.user.id, parent_inter.guild.id, 1)
                         
                         # Send confirmation message
                         if modifiers:
@@ -15495,11 +15455,8 @@ class PacksView(discord.ui.View):
         if chosen_type in christmas_cats:
             # Create instances for Christmas cats
             await _create_instances_only(self.user.guild_id, self.user.user_id, chosen_type, cat_amount)
-            # Christmas tracking disabled
-            # try:
-            #     await track_festive_catch(self.user.user_id, self.user.guild_id, cat_amount)
-            # except Exception:
-            #     pass
+            if CHRISTMAS_ENABLED:
+                await track_festive_catch(self.user.user_id, self.user.guild_id, cat_amount)
         else:
             # Regular cats increment the field
             self.user[f"cat_{chosen_type}"] += cat_amount
@@ -15510,17 +15467,13 @@ class PacksView(discord.ui.View):
         if kibble:
             self.user.kibble += kibble
         
-        festive_progress = 0
-        if pack_name.lower() == "festive":
-            # Christmas tracking disabled
-            # try:
-            #     festive_progress = await increment_festive_pack_progress(self.user.user_id, self.user.guild_id, 1)
-            #     self.user.pack_festive_opened = festive_progress
-            #     if festive_progress >= 15:
-            #         await check_tree_ornament_unlock(self.user.user_id, self.user.guild_id, 4)
-            # except Exception:
-            #     pass
-            pass
+        if CHRISTMAS_ENABLED and pack_name.lower() == "festive":
+            festive_progress = await increment_festive_pack_progress(
+                self.user.user_id, self.user.guild_id, 1
+            )
+            self.user.pack_festive_opened = festive_progress
+            if festive_progress >= 15:
+                await check_tree_ornament_unlock(self.user.user_id, self.user.guild_id, 4)
         
         # Handle item rewards
         if item_reward:
@@ -15613,11 +15566,8 @@ class PacksView(discord.ui.View):
             if cat_type in christmas_cats:
                 # Create instances for Christmas cats
                 await _create_instances_only(self.user.guild_id, self.user.user_id, cat_type, total_cats)
-                # Christmas tracking disabled
-                # try:
-                #     await track_festive_catch(self.user.user_id, self.user.guild_id, total_cats)
-                # except Exception:
-                #     pass
+                if CHRISTMAS_ENABLED:
+                    await track_festive_catch(self.user.user_id, self.user.guild_id, total_cats)
             else:
                 # Regular cats increment the field
                 self.user[f"cat_{cat_type}"] += total_cats
@@ -15634,16 +15584,13 @@ class PacksView(discord.ui.View):
                     items_data[item_key] = items_data.get(item_key, 0) + count
             await save_user_items(self.user.guild_id, self.user.user_id, items_data)
 
-        if festive_packs_opened > 0:
-            # Christmas tracking disabled
-            # try:
-            #     festive_progress = await increment_festive_pack_progress(self.user.user_id, self.user.guild_id, festive_packs_opened)
-            #     self.user.pack_festive_opened = festive_progress
-            #     if festive_progress >= 15:
-            #         await check_tree_ornament_unlock(self.user.user_id, self.user.guild_id, 4)
-            # except Exception:
-            #     pass
-            pass
+        if CHRISTMAS_ENABLED and festive_packs_opened > 0:
+            festive_progress = await increment_festive_pack_progress(
+                self.user.user_id, self.user.guild_id, festive_packs_opened
+            )
+            self.user.pack_festive_opened = festive_progress
+            if festive_progress >= 15:
+                await check_tree_ornament_unlock(self.user.user_id, self.user.guild_id, 4)
         
         # Build description with pack counts and rewards
         description = f"**Opened:**\n" + "\n".join(pack_results)
@@ -15688,7 +15635,7 @@ class PacksView(discord.ui.View):
         item_reward = None  # {item_name, tier, count}
         
         # Determine if this is a Festive pack
-        is_festive = pack_data[level]['name'] == "Festive"
+        is_festive = CHRISTMAS_ENABLED and pack_data[level]['name'] == "Festive"
         
         # Original pack reward logic preserved
         while random.randint(1, 100) <= pack_data[level]["upgrade"] and level < len(pack_data) - 1:
@@ -15712,7 +15659,7 @@ class PacksView(discord.ui.View):
                 build_string += f" -> {next_pack_emoji}"
             level += 1
             upgrades += 1
-            is_festive = pack_data[level]['name'] == "Festive"
+            is_festive = CHRISTMAS_ENABLED and pack_data[level]['name'] == "Festive"
         
         final_level = pack_data[level]
         final_pack_name = final_level['name'].lower()
@@ -15726,11 +15673,19 @@ class PacksView(discord.ui.View):
             reward_texts.append(f"{final_pack_emoji} {final_level['name']}\n" + build_string)
 
         # Select cat type and amount.
-        # Christmas cats are excluded from pack rewards while seasonal features are disabled.
         goal_value = final_level["value"]
-        chosen_type = random.choice(spawnable_cattypes)  # Only choose spawnable (non-Christmas) cats
+        if is_festive:
+            chosen_type = random.choices(
+                list(christmas_cat_weights),
+                weights=list(christmas_cat_weights.values()),
+                k=1,
+            )[0]
+            cat_weight = christmas_cat_weights[chosen_type]
+            pre_cat_amount = goal_value / (sum(christmas_cat_weights.values()) / cat_weight)
+        else:
+            chosen_type = random.choice(spawnable_cattypes)
+            pre_cat_amount = goal_value / (spawnable_weight_sum / type_dict[chosen_type])
         cat_emoji = get_emoji(chosen_type.lower() + "cat")
-        pre_cat_amount = goal_value / (spawnable_weight_sum / type_dict[chosen_type])
             
         # Apply active luck buff (if any) to increase chance of better rewards
         try:
@@ -15771,26 +15726,18 @@ class PacksView(discord.ui.View):
             build_string += f" {cat_emoji} {cat_amount:,}"
         
         # Item rewards - all packs have a chance
-        # Festive packs get Christmas items, others get regular items
         if random.random() < 0.30:  # 30% chance for item reward
-            # Christmas items disabled - festive packs now give regular items
-            # if is_festive:
-            #     # Christmas items
-            #     christmas_items = ["candy_cane", "gingerbread", "hot_cocoa", "present", "ornament", "festive_toy", "snowglobe"]
-            #     item_name = random.choice(christmas_items)
-            #     item_tier = random.choice(["I", "II"]) if item_name == "festive_toy" else "I"
-            #     item_count = 1
-            # else:
-            #     # Regular items
-            #     regular_items = ["ball", "dogtreat", "pancakes"]
-            #     item_name = random.choice(regular_items)
-            #     item_tier = random.choice(["I", "II", "III"]) if item_name == "ball" else "I"
-            #     item_count = 1
-            
-            # All packs now give regular items
-            regular_items = ["ball", "dogtreat", "pancakes"]
-            item_name = random.choice(regular_items)
-            item_tier = random.choice(["I", "II", "III"]) if item_name == "ball" else "I"
+            if is_festive:
+                christmas_items = [
+                    "candy_cane", "gingerbread", "hot_cocoa", "present",
+                    "ornament", "festive_toy", "snowglobe",
+                ]
+                item_name = random.choice(christmas_items)
+                item_tier = random.choice(["I", "II"]) if item_name == "festive_toy" else "I"
+            else:
+                regular_items = ["ball", "dogtreat", "pancakes"]
+                item_name = random.choice(regular_items)
+                item_tier = random.choice(["I", "II", "III"]) if item_name == "ball" else "I"
             item_count = 1
             
             item_reward = {"name": item_name, "tier": item_tier, "count": item_count}
@@ -15850,11 +15797,8 @@ class PacksView(discord.ui.View):
         if chosen_type in christmas_cats:
             # Create instances for Christmas cats
             await _create_instances_only(self.user.guild_id, self.user.user_id, chosen_type, cat_amount)
-            # Christmas tracking disabled
-            # try:
-            #     await track_festive_catch(self.user.user_id, self.user.guild_id, cat_amount)
-            # except Exception:
-            #     pass
+            if CHRISTMAS_ENABLED:
+                await track_festive_catch(self.user.user_id, self.user.guild_id, cat_amount)
         else:
             # Regular cats increment the field
             self.user[f"cat_{chosen_type}"] += cat_amount
@@ -15865,16 +15809,13 @@ class PacksView(discord.ui.View):
         if kibble:
             self.user.kibble += kibble
         
-        if pack_name.lower() == "festive":
-            # Christmas tracking disabled
-            # try:
-            #     festive_progress = await increment_festive_pack_progress(self.user.user_id, self.user.guild_id, 1)
-            #     self.user.pack_festive_opened = festive_progress
-            #     if festive_progress >= 15:
-            #         await check_tree_ornament_unlock(self.user.user_id, self.user.guild_id, 4)
-            # except Exception:
-            #     pass
-            pass
+        if CHRISTMAS_ENABLED and pack_name.lower() == "festive":
+            festive_progress = await increment_festive_pack_progress(
+                self.user.user_id, self.user.guild_id, 1
+            )
+            self.user.pack_festive_opened = festive_progress
+            if festive_progress >= 15:
+                await check_tree_ornament_unlock(self.user.user_id, self.user.guild_id, 4)
 
         # Handle item rewards
         if item_reward:
@@ -16075,16 +16016,13 @@ async def packs(message: discord.Interaction):
             if kibble:
                 user.kibble += kibble
             
-            # Christmas tracking disabled
-            # Track festive pack opens for ornament #4
-            # if pack.lower() == "festive":
-            #     try:
-            #         new_progress = await increment_festive_pack_progress(message.user.id, message.guild.id, 1)
-            #         user.pack_festive_opened = new_progress
-            #         if new_progress >= 15:
-            #             await check_tree_ornament_unlock(message.user.id, message.guild.id, 4)
-            #     except Exception:
-            #         pass
+            if CHRISTMAS_ENABLED and pack.lower() == "festive":
+                new_progress = await increment_festive_pack_progress(
+                    message.user.id, message.guild.id, 1
+                )
+                user.pack_festive_opened = new_progress
+                if new_progress >= 15:
+                    await check_tree_ornament_unlock(message.user.id, message.guild.id, 4)
             
             await user.save()
             # after single-pack open save: check for full stack / huzzful
@@ -16148,16 +16086,13 @@ async def packs(message: discord.Interaction):
             user[f"cat_{cat_type}"] += cat_amount
         await user.save()
         
-        # Christmas tracking disabled
-        # Track festive pack opens for ornament #4
-        # if festive_packs_opened > 0:
-        #     try:
-        #         new_progress = await increment_festive_pack_progress(message.user.id, message.guild.id, festive_packs_opened)
-        #         user.pack_festive_opened = new_progress
-        #         if new_progress >= 15:
-        #             await check_tree_ornament_unlock(message.user.id, message.guild.id, 4)
-        #     except Exception:
-        #         pass
+        if CHRISTMAS_ENABLED and festive_packs_opened > 0:
+            new_progress = await increment_festive_pack_progress(
+                message.user.id, message.guild.id, festive_packs_opened
+            )
+            user.pack_festive_opened = new_progress
+            if new_progress >= 15:
+                await check_tree_ornament_unlock(message.user.id, message.guild.id, 4)
         
         # after bulk packs save: award Full Stack if any cat crossed the 64 threshold
         try:
@@ -16255,6 +16190,11 @@ async def steal(interaction: discord.Interaction, target: discord.User):
         thief.last_steal = now
         await victim.save()
         await thief.save()
+        santa_banned = (
+            await update_naughty_score(interaction.user.id, interaction.guild.id, 1)
+            if CHRISTMAS_ENABLED
+            else False
+        )
 
         embed = discord.Embed(
             title="🦹‍♂️ Successful Heist!",
@@ -16262,6 +16202,10 @@ async def steal(interaction: discord.Interaction, target: discord.User):
             color=Colors.green
         )
         await interaction.followup.send(embed=embed)
+        if santa_banned:
+            await interaction.followup.send(
+                "🎅 Santa has put you on the naughty list and banned you from advent gifts."
+            )
 
         # DM the victim
         try:
@@ -17181,13 +17125,9 @@ async def gift(
             await user.save()
             await reciever.save()
             
-            # Christmas tracking disabled
-            # Track gift for ornament #2 and nice score
-            # try:
-            #     await update_nice_score(message.user.id, message.guild.id, 1)
-            #     await track_gift_given(message.user.id, message.guild.id, amount)
-            # except Exception:
-            #     pass
+            if CHRISTMAS_ENABLED:
+                await update_nice_score(message.user.id, message.guild.id, 1)
+                await track_gift_given(message.user.id, message.guild.id, amount)
             
             content = f"Successfully transfered {amount:,} {cat_type} cats from {message.user.mention} to <@{person_id}>!"
 
@@ -17420,91 +17360,38 @@ register_community_market(
 # Owner-only commands
 OWNER_IDS = {726686526133501952}  # Add your Discord user ID here
 
-# Christmas command disabled until next year
-# @bot.tree.command(name="nicescore", description="(Owner) View a user's nice/naughty score")
-# @discord.app_commands.describe(user="User to inspect")
-# async def nicescore(message: discord.Interaction, user: discord.User):
-#     """Owner-only command to view and verify nice/naughty scores"""
-#     if message.user.id not in OWNER_IDS:
-#         await message.response.send_message("❌ This command is owner-only.", ephemeral=True)
-#         return
-#     
-#     await message.response.defer(ephemeral=True)
-#     
-#     profile = await Profile.get_or_create(guild_id=message.guild.id, user_id=user.id)
-#     
-#     nice = profile.nice_score or 0
-#     naughty = profile.naughty_score or 0
-#     santa_banned = profile.santa_banned or False
-#     
-#     # Ornament progress
-#     ornaments = []
-#     if profile.tree_ornaments:
-#         ornaments = [int(o) for o in profile.tree_ornaments.split(",") if o]
-#     
-#     # Achievement flags
-#     achievements = []
-#     if profile.christmas_spirit:
-#         achievements.append("🎄 Christmas Spirit")
-#     if profile.advent_master:
-#         achievements.append("⭐ Advent Master")
-#     if profile.gift_giver:
-#         achievements.append("🎁 Gift Giver")
-#     if profile.nice_list:
-#         achievements.append("😇 Nice List")
-#     if profile.naughty_list:
-#         achievements.append("😈 Naughty List")
-#     if profile.festive_collector:
-#         achievements.append("🎅 Festive Collector")
-#     if profile.tree_decorated:
-#         achievements.append("🎄 Tree Master")
-#     
-#     embed = discord.Embed(
-#         title=f"🎅 Christmas Status: {user.name}",
-#         color=0xC41E3A if naughty > nice else 0x2ECC71
-#     )
-#     
-#     embed.add_field(
-#         name="😇 Nice Score",
-#         value=str(nice),
-#         inline=True
-#     )
-#     
-#     embed.add_field(
-#         name="😈 Naughty Score",
-#         value=str(naughty),
-#         inline=True
-#     )
-#     
-#     embed.add_field(
-#         name="🎅 Santa Status",
-#         value="🚫 BANNED" if santa_banned else "✅ Good Standing",
-#         inline=True
-#     )
-#     
-#     embed.add_field(
-#         name="🎄 Tree Ornaments",
-#         value=f"{len(ornaments)}/8 collected",
-#         inline=True
-#     )
-#     
-#     embed.add_field(
-#         name="🏆 Christmas Achievements",
-#         value="\\n".join(achievements) if achievements else "None yet",
-#         inline=False
-#     )
-#     
-#     # Advent progress
-#     claimed_days = []
-#     if profile.advent_claimed:
-#         claimed_days = [int(d) for d in profile.advent_claimed.split(",") if d]
-#     embed.add_field(
-#         name="📅 Advent Calendar",
-#         value=f"{len(claimed_days)}/25 days claimed",
-#         inline=True
-#     )
-#     
-#     await message.followup.send(embed=embed, ephemeral=True)
+if CHRISTMAS_ENABLED:
+    @bot.tree.command(name="nicescore", description="(Owner) View a user's Christmas status")
+    @discord.app_commands.describe(user="User to inspect")
+    async def nicescore(message: discord.Interaction, user: discord.User):
+        if message.user.id not in OWNER_IDS:
+            await message.response.send_message(
+                "❌ This command is owner-only.", ephemeral=True
+            )
+            return
+
+        await message.response.defer(ephemeral=True)
+        profile = await Profile.get_or_create(guild_id=message.guild.id, user_id=user.id)
+        ornaments = [
+            int(item) for item in (profile.tree_ornaments or "").split(",") if item
+        ]
+        claimed_days = [
+            int(day) for day in (profile.advent_claimed or "").split(",") if day
+        ]
+        embed = discord.Embed(
+            title=f"🎅 Christmas Status: {user.name}",
+            color=0xC41E3A if (profile.naughty_score or 0) > (profile.nice_score or 0) else 0x2ECC71,
+        )
+        embed.add_field(name="😇 Nice Score", value=str(profile.nice_score or 0), inline=True)
+        embed.add_field(name="😈 Naughty Score", value=str(profile.naughty_score or 0), inline=True)
+        embed.add_field(
+            name="🎅 Santa Status",
+            value="🚫 BANNED" if profile.santa_banned else "✅ Good Standing",
+            inline=True,
+        )
+        embed.add_field(name="🎄 Tree Ornaments", value=f"{len(ornaments)}/8", inline=True)
+        embed.add_field(name="📅 Advent Calendar", value=f"{len(claimed_days)}/25", inline=True)
+        await message.followup.send(embed=embed, ephemeral=True)
 
 
 @bot.tree.command(description="cosmetics shop! buy badges, titles, and more")
@@ -17783,13 +17670,8 @@ async def cosmetics(message: discord.Interaction):
                     add_owned_cosmetic(fresh_user, item_id)
                     await fresh_user.save()
                     
-                    # Christmas tracking disabled
-                    # Track santa hat purchase for ornament #6
-                    # if item_id == "santa_hat":
-                    #     try:
-                    #         await track_cosmetic_unlock(fresh_user.user_id, fresh_user.guild_id)
-                    #     except Exception:
-                    #         pass
+                    if CHRISTMAS_ENABLED and item_id == "santa_hat":
+                        await track_cosmetic_unlock(fresh_user.user_id, fresh_user.guild_id)
                     
                     # Update global user reference
                     user = fresh_user
@@ -25957,24 +25839,22 @@ async def breed(
 # CHRISTMAS FEATURES
 # ============================================================================
 
-# Christmas commands disabled until next year
-# @bot.tree.command(name="advent", description="Open the advent calendar and claim daily rewards!")
-# async def advent_cmd(interaction: discord.Interaction):
-#     """Advent calendar - claim daily rewards"""
-#     await advent_command(interaction)
+if CHRISTMAS_ENABLED:
+    @bot.tree.command(
+        name="advent",
+        description="Open the advent calendar and claim daily rewards!",
+    )
+    async def advent_cmd(interaction: discord.Interaction):
+        await advent_command(interaction)
 
+    @bot.tree.command(name="tree", description="View your Christmas tree decorations!")
+    async def tree_cmd(interaction: discord.Interaction):
+        await tree_view_command(interaction)
 
-# @bot.tree.command(name="tree", description="View your Christmas tree decorations!")
-# async def tree_cmd(interaction: discord.Interaction):
-#     """View Christmas tree with ornaments"""
-#     await tree_view_command(interaction)
-
-
-# @bot.tree.command(name="tree_ornament", description="Learn about a specific ornament!")
-# @discord.app_commands.describe(number="Ornament number (1-8)")
-# async def tree_ornament_cmd(interaction: discord.Interaction, number: int):
-#     """View details about a specific ornament"""
-#     await tree_ornament_info_command(interaction, number)
+    @bot.tree.command(name="tree_ornament", description="Learn about a specific ornament!")
+    @discord.app_commands.describe(number="Ornament number (1-8)")
+    async def tree_ornament_cmd(interaction: discord.Interaction, number: int):
+        await tree_ornament_info_command(interaction, number)
 
 
 # ============================================================================
